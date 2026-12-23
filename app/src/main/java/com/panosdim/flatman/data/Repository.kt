@@ -66,6 +66,29 @@ class Repository {
         }
     }
 
+    fun getYearlySavings(): Flow<List<YearlySavings>> {
+        fun yearlyTransactions(path: String): Flow<Map<String, Map<String, Transaction>>> = callbackFlow {
+            val dbRef = user?.let { database.getReference(it.uid).child(path) }
+            if (dbRef == null) {
+                trySend(emptyMap())
+                close()
+                return@callbackFlow
+            }
+            val listener = dbRef.addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    trySend(snapshot.getValue<Map<String, Map<String, Transaction>>>() ?: emptyMap())
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    Log.e(TAG, error.toString())
+                    close(error.toException())
+                }
+            })
+            awaitClose { dbRef.removeEventListener(listener) }
+        }
+        return combine(yearlyTransactions("rents"), yearlyTransactions("expenses"), ::calculateYearlySavings)
+    }
+
     fun getSavings(): Flow<BigDecimal> {
         val totalExpenses = getTotalExpenses()
         val totalRents = getTotalRents()

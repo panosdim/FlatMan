@@ -42,6 +42,8 @@ class MainViewModel : ViewModel() {
 
     fun getLastRent(flatId: String) = repository.getLastRent(flatId)
 
+    fun getYearlySavings() = repository.getYearlySavings()
+
     fun getSavings() = repository.getSavings()
 
     fun getSavings(flatId: String) = repository.getSavings(flatId)

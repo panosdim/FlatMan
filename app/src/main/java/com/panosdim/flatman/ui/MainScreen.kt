@@ -51,8 +51,8 @@ fun NavigationGraph(navController: NavHostController, paddingValues: PaddingValu
         composable(BottomNavItem.Rents.screenRoute) {
             RentsScreen()
         }
-        composable(BottomNavItem.Flats.screenRoute) {
-            FlatsScreen()
+        composable(BottomNavItem.Dashboard.screenRoute) {
+            DashboardScreen()
         }
     }
 
@@ -67,9 +67,8 @@ fun BottomNavigation(navController: NavController) {
         BottomNavItem.Home,
         BottomNavItem.Rents,
         BottomNavItem.Expenses,
-        BottomNavItem.Flats,
-
-        )
+        BottomNavItem.Dashboard
+    )
 
     NavigationBar {
         items.forEachIndexed { index, item ->

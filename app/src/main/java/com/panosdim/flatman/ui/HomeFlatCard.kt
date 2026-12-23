@@ -26,17 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.panosdim.flatman.R
-import com.panosdim.flatman.data.MainViewModel
 import com.panosdim.flatman.models.Flat
 import com.panosdim.flatman.paddingLarge
 import com.panosdim.flatman.paddingSmall
-import com.panosdim.flatman.ui.theme.blueDark
-import com.panosdim.flatman.ui.theme.blueLight
 import com.panosdim.flatman.ui.theme.redDark
 import com.panosdim.flatman.ui.theme.redLight
 import com.panosdim.flatman.ui.theme.yellowDark
@@ -46,7 +39,6 @@ import com.panosdim.flatman.utils.formatDate
 import com.panosdim.flatman.utils.moneyFormat
 import com.panosdim.flatman.utils.toLocalDate
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
@@ -57,11 +49,6 @@ fun HomeFlatCard(
 ) {
     LocalContext.current
     val scope = rememberCoroutineScope()
-    val viewModel: MainViewModel = viewModel()
-
-    val flatSavings = viewModel.getSavings(flat.id.toString())
-        .collectAsStateWithLifecycle(initialValue = BigDecimal.ZERO)
-
     val darkTheme: Boolean = isSystemInDarkTheme()
     val today = LocalDate.now()
     val nextMonthLastDay = today.with(TemporalAdjusters.firstDayOfNextMonth())
@@ -123,18 +110,6 @@ fun HomeFlatCard(
                     )
                 }
             }
-
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                text = stringResource(
-                    R.string.flat_savings,
-                    moneyFormat(flatSavings.value)
-                ),
-                color = if (darkTheme) blueDark else blueLight,
-                style = MaterialTheme.typography.headlineSmall
-            )
 
             Row(
                 modifier = Modifier
