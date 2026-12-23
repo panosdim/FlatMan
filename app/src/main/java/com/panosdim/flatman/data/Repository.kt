@@ -249,7 +249,6 @@ class Repository {
 
         val listener = dbRef?.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                trySend(Response.Loading)
                 val expenses = mutableListOf<Transaction>()
                 snapshot.children.forEach { expense ->
                     val itm = expense.getValue(Transaction::class.java)
@@ -288,7 +287,6 @@ class Repository {
 
         val listener = dbRef?.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                trySend(Response.Loading)
                 val rents = mutableListOf<Transaction>()
                 snapshot.children.forEach { rent ->
                     val itm = rent.getValue(Transaction::class.java)

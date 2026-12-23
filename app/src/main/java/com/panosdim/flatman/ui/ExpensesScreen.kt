@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,55 +80,33 @@ fun ExpensesScreen() {
     )
     var selectedExpense: Transaction by remember { mutableStateOf(Transaction()) }
 
-    val flatsResponse by viewModel.getFlats()
-        .collectAsStateWithLifecycle(initialValue = Response.Loading)
-
-    var flats by remember { mutableStateOf(emptyList<Flat>()) }
+    val flatsFlow = remember(viewModel) { viewModel.getFlats() }
+    val flatsResponse by flatsFlow.collectAsStateWithLifecycle(initialValue = Response.Loading)
+    val flats = (flatsResponse as? Response.Success<List<Flat>>)?.data.orEmpty()
     var selectedFlat by remember { mutableStateOf<Flat?>(null) }
+    val selectedFlatId = selectedFlat?.id
 
-    val expensesResponse by
-    viewModel.getExpenses(selectedFlat?.id.toString())
-        .collectAsStateWithLifecycle(initialValue = Response.Loading)
-
-    val isLoading = flatsResponse is Response.Loading || expensesResponse is Response.Loading
-    var expenses by remember { mutableStateOf(emptyList<Transaction>()) }
-    var expandedFlat by remember { mutableStateOf(false) }
-
-    when (flatsResponse) {
-        is Response.Success -> {
-            flats = (flatsResponse as Response.Success<List<Flat>>).data
-            if (selectedFlat == null) {
-                selectedFlat = flats.firstOrNull()
-            }
+    LaunchedEffect(flats) {
+        if (selectedFlat?.id !in flats.map { it.id }) {
+            selectedFlat = flats.firstOrNull()
         }
-
-        is Response.Error -> {
-            Toast.makeText(
-                context,
-                (flatsResponse as Response.Error).errorMessage,
-                Toast.LENGTH_SHORT
-            )
-                .show()
-        }
-
-        is Response.Loading -> {}
     }
 
-    when (expensesResponse) {
-        is Response.Success -> {
-            expenses = (expensesResponse as Response.Success<List<Transaction>>).data
-        }
+    val expensesFlow = remember(viewModel, selectedFlatId) {
+        selectedFlatId?.let(viewModel::getExpenses)
+    }
+    val expensesResponse by expensesFlow?.collectAsStateWithLifecycle(initialValue = Response.Loading)
+        ?: remember { mutableStateOf<Response<List<Transaction>>>(Response.Loading) }
+    val expenses = (expensesResponse as? Response.Success<List<Transaction>>)?.data.orEmpty()
+    var expandedFlat by remember { mutableStateOf(false) }
 
-        is Response.Error -> {
-            Toast.makeText(
-                context,
-                (expensesResponse as Response.Error).errorMessage,
-                Toast.LENGTH_SHORT
-            )
-                .show()
-        }
+    val isLoading = flatsResponse is Response.Loading ||
+        (selectedFlatId != null && expensesResponse is Response.Loading)
 
-        is Response.Loading -> {}
+    LaunchedEffect(flatsResponse, expensesResponse) {
+        val error = (flatsResponse as? Response.Error)?.errorMessage
+            ?: (expensesResponse as? Response.Error)?.errorMessage
+        if (error != null) Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
     }
 
     if (isLoading) {
@@ -188,7 +167,7 @@ fun ExpensesScreen() {
                 contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
                 state = listState
             ) {
-                if (expenses.isNotEmpty()) {
+                if (expensesResponse is Response.Success && expenses.isNotEmpty()) {
                     expenses.forEach { rent ->
                         item {
                             ListItem(
@@ -216,7 +195,7 @@ fun ExpensesScreen() {
                             HorizontalDivider()
                         }
                     }
-                } else {
+                } else if (expensesResponse is Response.Success) {
                     item {
                         Card(
                             modifier = Modifier

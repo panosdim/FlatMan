@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,55 +80,33 @@ fun RentsScreen() {
     )
     var selectedRent: Transaction by remember { mutableStateOf(Transaction()) }
 
-    val flatsResponse by viewModel.getFlats()
-        .collectAsStateWithLifecycle(initialValue = Response.Loading)
-
-    var flats by remember { mutableStateOf(emptyList<Flat>()) }
+    val flatsFlow = remember(viewModel) { viewModel.getFlats() }
+    val flatsResponse by flatsFlow.collectAsStateWithLifecycle(initialValue = Response.Loading)
+    val flats = (flatsResponse as? Response.Success<List<Flat>>)?.data.orEmpty()
     var selectedFlat by remember { mutableStateOf<Flat?>(null) }
+    val selectedFlatId = selectedFlat?.id
 
-    val rentsResponse by
-    viewModel.getRents(selectedFlat?.id.toString())
-        .collectAsStateWithLifecycle(initialValue = Response.Loading)
-
-    val isLoading = flatsResponse is Response.Loading || rentsResponse is Response.Loading
-    var rents by remember { mutableStateOf(emptyList<Transaction>()) }
-    var expandedFlat by remember { mutableStateOf(false) }
-
-    when (flatsResponse) {
-        is Response.Success -> {
-            flats = (flatsResponse as Response.Success<List<Flat>>).data
-            if (selectedFlat == null) {
-                selectedFlat = flats.firstOrNull()
-            }
+    LaunchedEffect(flats) {
+        if (selectedFlat?.id !in flats.map { it.id }) {
+            selectedFlat = flats.firstOrNull()
         }
-
-        is Response.Error -> {
-            Toast.makeText(
-                context,
-                (flatsResponse as Response.Error).errorMessage,
-                Toast.LENGTH_SHORT
-            )
-                .show()
-        }
-
-        is Response.Loading -> {}
     }
 
-    when (rentsResponse) {
-        is Response.Success -> {
-            rents = (rentsResponse as Response.Success<List<Transaction>>).data
-        }
+    val rentsFlow = remember(viewModel, selectedFlatId) {
+        selectedFlatId?.let(viewModel::getRents)
+    }
+    val rentsResponse by rentsFlow?.collectAsStateWithLifecycle(initialValue = Response.Loading)
+        ?: remember { mutableStateOf<Response<List<Transaction>>>(Response.Loading) }
+    val rents = (rentsResponse as? Response.Success<List<Transaction>>)?.data.orEmpty()
+    var expandedFlat by remember { mutableStateOf(false) }
 
-        is Response.Error -> {
-            Toast.makeText(
-                context,
-                (rentsResponse as Response.Error).errorMessage,
-                Toast.LENGTH_SHORT
-            )
-                .show()
-        }
+    val isLoading = flatsResponse is Response.Loading ||
+        (selectedFlatId != null && rentsResponse is Response.Loading)
 
-        is Response.Loading -> {}
+    LaunchedEffect(flatsResponse, rentsResponse) {
+        val error = (flatsResponse as? Response.Error)?.errorMessage
+            ?: (rentsResponse as? Response.Error)?.errorMessage
+        if (error != null) Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
     }
 
     if (isLoading) {
@@ -188,7 +167,7 @@ fun RentsScreen() {
                 contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
                 state = listState
             ) {
-                if (rents.isNotEmpty()) {
+                if (rentsResponse is Response.Success && rents.isNotEmpty()) {
                     rents.forEach { rent ->
                         item {
                             ListItem(
@@ -216,7 +195,7 @@ fun RentsScreen() {
                             HorizontalDivider()
                         }
                     }
-                } else {
+                } else if (rentsResponse is Response.Success) {
                     item {
                         Card(
                             modifier = Modifier
