@@ -37,13 +37,13 @@ fun MainScreen() {
 fun NavigationGraph(navController: NavHostController, paddingValues: PaddingValues) {
     NavHost(
         navController,
-        startDestination = BottomNavItem.Dashboard.screenRoute,
+        startDestination = BottomNavItem.Home.screenRoute,
         modifier = Modifier
             .padding(paddingValues)
             .consumeWindowInsets(paddingValues)
     ) {
-        composable(BottomNavItem.Dashboard.screenRoute) {
-            DashboardScreen()
+        composable(BottomNavItem.Home.screenRoute) {
+            HomeScreen()
         }
         composable(BottomNavItem.Expenses.screenRoute) {
             ExpensesScreen()
@@ -64,7 +64,7 @@ fun NavigationGraph(navController: NavHostController, paddingValues: PaddingValu
 fun BottomNavigation(navController: NavController) {
     var selectedItem by remember { mutableIntStateOf(0) }
     val items = listOf(
-        BottomNavItem.Dashboard,
+        BottomNavItem.Home,
         BottomNavItem.Rents,
         BottomNavItem.Expenses,
         BottomNavItem.Flats,

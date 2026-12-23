@@ -3,6 +3,7 @@ package com.panosdim.flatman.ui
 import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,18 +19,24 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,12 +57,20 @@ import com.panosdim.flatman.ui.theme.blueLight
 import com.panosdim.flatman.ui.theme.redDark
 import com.panosdim.flatman.ui.theme.redLight
 import com.panosdim.flatman.utils.moneyFormat
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen() {
+fun HomeScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val addFlatSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     val viewModel: MainViewModel = viewModel()
     val listState = rememberLazyListState()
 
@@ -136,6 +151,7 @@ fun DashboardScreen() {
             }
         }
     } else {
+        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .padding(paddingLarge)
@@ -227,13 +243,19 @@ fun DashboardScreen() {
                 Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
+                // Extra bottom padding so the last card can scroll above the FAB
+                contentPadding = PaddingValues(
+                    start = paddingLarge,
+                    end = paddingLarge,
+                    top = paddingLarge,
+                    bottom = 88.dp
+                ),
                 state = listState
             ) {
                 if (flats.isNotEmpty()) {
                     flats.forEach {
                         item {
-                            DashboardFlatCard(flat = it)
+                            HomeFlatCard(flat = it)
                         }
                     }
                 } else {
@@ -266,5 +288,19 @@ fun DashboardScreen() {
                 }
             }
         }
+
+        ExtendedFloatingActionButton(
+            onClick = { scope.launch { addFlatSheetState.show() } },
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text(stringResource(R.string.add_flat)) },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(paddingLarge)
+        )
+        }
     }
+
+    AddFlatSheet(
+        addFlatSheetState
+    )
 }

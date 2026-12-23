@@ -52,7 +52,7 @@ import java.time.temporal.TemporalAdjusters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardFlatCard(
+fun HomeFlatCard(
     flat: Flat,
 ) {
     LocalContext.current
@@ -74,6 +74,11 @@ fun DashboardFlatCard(
     )
     var transactionType: TransactionType by remember { mutableStateOf(TransactionType.EXPENSES) }
 
+    val editFlatSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+
     flat.lessee?.let {
         val rentEnds = it.end.toLocalDate()
         if (rentEnds.isBefore(today)) {
@@ -90,6 +95,7 @@ fun DashboardFlatCard(
             .padding(paddingSmall)
             .fillMaxWidth()
             .wrapContentHeight(),
+        onClick = { scope.launch { editFlatSheetState.show() } },
         shape = MaterialTheme.shapes.medium
     ) {
         Column(Modifier.padding(paddingLarge)) {
@@ -165,4 +171,6 @@ fun DashboardFlatCard(
         transactionType,
         addTransactionSheetState
     )
+
+    EditFlatSheet(flat, editFlatSheetState)
 }
