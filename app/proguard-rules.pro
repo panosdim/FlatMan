@@ -19,3 +19,21 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Firebase Realtime Database uses JavaBean accessors reflectively when mapping data snapshots.
+# Keep only the persisted model accessors instead of every member in the models package.
+-keepclassmembers class com.panosdim.flatman.models.Flat {
+    public <init>();
+    public *** get*();
+    public void set*(***);
+}
+-keepclassmembers class com.panosdim.flatman.models.Lessee {
+    public <init>();
+    public *** get*();
+    public void set*(***);
+}
+-keepclassmembers class com.panosdim.flatman.models.Transaction {
+    public <init>();
+    public *** get*();
+    public void set*(***);
+}
+-keepattributes Signature,*Annotation*

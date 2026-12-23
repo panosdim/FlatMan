@@ -1,7 +1,6 @@
 package com.panosdim.flatman.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,16 +27,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,12 +69,13 @@ fun ExpensesScreen() {
     val viewModel: MainViewModel = viewModel()
     val listState = rememberLazyListState()
 
-    val skipPartiallyExpanded by remember { mutableStateOf(true) }
-    val addTransactionSheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = skipPartiallyExpanded
+    val addTransactionSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    val editTransactionSheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = skipPartiallyExpanded
+    val editTransactionSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
     var selectedExpense: Transaction by remember { mutableStateOf(Transaction()) }
 
@@ -192,24 +191,28 @@ fun ExpensesScreen() {
                 if (expenses.isNotEmpty()) {
                     expenses.forEach { rent ->
                         item {
-                            ListItem(headlineContent = {
+                            ListItem(
+                                onClick = {
+                                    selectedExpense = rent
+                                    scope.launch { editTransactionSheetState.show() }
+                                },
+                                supportingContent = {
+                                    if (rent.comment.isNotBlank()) {
+                                        Text(rent.comment)
+                                    }
+                                },
+                                trailingContent = {
+                                    Text(
+                                        text = moneyFormat(rent.amount),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                    )
+                                },
+                            ) {
                                 Text(
                                     text = rent.date.formatDate(),
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
-                            }, supportingContent = {
-                                if (rent.comment.isNotBlank()) {
-                                    Text(rent.comment)
-                                }
-                            }, trailingContent = {
-                                Text(
-                                    text = moneyFormat(rent.amount),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                            }, modifier = Modifier.clickable {
-                                selectedExpense = rent
-                                scope.launch { editTransactionSheetState.show() }
-                            })
+                            }
                             HorizontalDivider()
                         }
                     }
@@ -250,37 +253,27 @@ fun ExpensesScreen() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                ExposedDropdownMenuBox(
-                    expanded = expandedFlat,
-                    onExpandedChange = { expandedFlat = it },
-                ) {
-                    Button(
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
-                        onClick = { expandedFlat = !expandedFlat },
-                    ) {
+                Column {
+                    Button(onClick = { expandedFlat = !expandedFlat }) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(Icons.Default.Apartment, null)
-                            Text(selectedFlat?.address ?: "")
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedFlat)
+                            Text(selectedFlat?.address.orEmpty())
                         }
                     }
-                    ExposedDropdownMenu(
+                    DropdownMenu(
                         expanded = expandedFlat,
                         onDismissRequest = { expandedFlat = false },
                     ) {
                         flats.forEach { selectionOption ->
                             DropdownMenuItem(
-                                text = {
-                                    Text(selectionOption.address)
-                                },
+                                text = { Text(selectionOption.address) },
                                 onClick = {
                                     selectedFlat = selectionOption
                                     expandedFlat = false
                                 },
-                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                             )
                         }
                     }

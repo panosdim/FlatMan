@@ -2,8 +2,7 @@ package com.panosdim.flatman.data
 
 
 import androidx.lifecycle.ViewModel
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
+import com.google.firebase.auth.FirebaseAuth
 import com.panosdim.flatman.models.Flat
 import com.panosdim.flatman.models.Transaction
 import com.panosdim.flatman.utils.TransactionType
@@ -52,6 +51,6 @@ class MainViewModel : ViewModel() {
     @Suppress("unused")
     fun signOut() {
         repository.signOut()
-        Firebase.auth.signOut()
+        FirebaseAuth.getInstance().signOut()
     }
 }

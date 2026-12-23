@@ -225,7 +225,8 @@ fun DashboardScreen() {
             // Show Flats
             LazyColumn(
                 Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .weight(1f),
                 contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
                 state = listState
             ) {

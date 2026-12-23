@@ -2,6 +2,7 @@ package com.panosdim.flatman.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,7 +40,9 @@ fun NavigationGraph(navController: NavHostController, paddingValues: PaddingValu
     NavHost(
         navController,
         startDestination = BottomNavItem.Dashboard.screenRoute,
-        modifier = Modifier.padding(paddingValues)
+        modifier = Modifier
+            .padding(paddingValues)
+            .consumeWindowInsets(paddingValues)
     ) {
         composable(BottomNavItem.Dashboard.screenRoute) {
             DashboardScreen()

@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.panosdim.flatman.ui.LoginScreen
 import com.panosdim.flatman.ui.theme.FlatManTheme
 
@@ -22,7 +20,7 @@ class LoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Initialize Firebase Auth
-        auth = Firebase.auth
+        auth = FirebaseAuth.getInstance()
 
         setContent {
             FlatManTheme {
@@ -42,7 +40,7 @@ class LoginActivity : ComponentActivity() {
         val currentUser = auth.currentUser
         if (currentUser != null) {
             // Successfully signed in
-            val intent = Intent(this, MainActivity::class.java)
+            val intent = Intent(this, MainActivity::class. java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
         }

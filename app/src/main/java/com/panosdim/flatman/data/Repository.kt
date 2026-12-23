@@ -1,7 +1,7 @@
 package com.panosdim.flatman.data
 
 import android.util.Log
-import com.google.firebase.auth.auth
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.combine
 import java.math.BigDecimal
 
 class Repository {
-    private val user get() = Firebase.auth.currentUser
+    private val user get() = FirebaseAuth.getInstance().currentUser
     private val database = Firebase.database
     private var listeners: MutableMap<DatabaseReference, ValueEventListener> = mutableMapOf()
 

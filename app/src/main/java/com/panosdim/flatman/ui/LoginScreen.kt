@@ -46,8 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
+import com.google.firebase.auth.FirebaseAuth
 import com.panosdim.flatman.LoginActivity
 import com.panosdim.flatman.MainActivity
 import com.panosdim.flatman.R
@@ -81,7 +80,7 @@ fun LoginScreen(activity: LoginActivity) {
     fun login() {
         isLoading = true
 
-        Firebase.auth.signInWithEmailAndPassword(email, password)
+        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
             .addOnCompleteListener(activity) { task ->
                 if (task.isSuccessful) {
                     val intent = Intent(context, MainActivity::class.java)
