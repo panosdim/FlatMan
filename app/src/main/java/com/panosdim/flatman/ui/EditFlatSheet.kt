@@ -174,10 +174,7 @@ fun EditFlatSheet(
                     return false
                 } else {
                     // Check if we change something in the object
-                    if (flat.lessee != null) {
-                        return true
-                    }
-                    return flat.address != address.value
+                    return flat.lessee != null || flat.address != address.value
                 }
             }
             return true

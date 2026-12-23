@@ -22,7 +22,6 @@ import com.panosdim.flatman.R
 import com.panosdim.flatman.utils.toLocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OutlinedDatePicker(
     state: DatePickerState,

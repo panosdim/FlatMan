@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
@@ -29,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +46,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import com.google.firebase.auth.FirebaseAuth
 import com.panosdim.flatman.LoginActivity
@@ -56,17 +57,16 @@ import com.panosdim.flatman.paddingLarge
 @Composable
 fun LoginScreen(activity: LoginActivity) {
     val context = LocalContext.current
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val emailState = rememberTextFieldState()
+    val email = emailState.text.toString()
+    val passwordState = rememberTextFieldState()
+    val password = passwordState.text.toString()
     var isLoading by remember {
         mutableStateOf(false)
     }
 
     fun isEmailValid(): Boolean {
-        if (email.isEmpty()) {
-            return false
-        }
-        return Patterns.EMAIL_ADDRESS.matcher(email).matches()
+        return email.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()
     }
 
     fun isPasswordValid(): Boolean {
@@ -143,12 +143,12 @@ fun LoginScreen(activity: LoginActivity) {
                 )
 
                 OutlinedTextField(
-                    value = email,
+                    state = emailState,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Next
                     ),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Email,
@@ -165,7 +165,6 @@ fun LoginScreen(activity: LoginActivity) {
                             )
                         }
                     },
-                    onValueChange = { email = it },
                     label = { Text(stringResource(id = R.string.email)) },
                     modifier = Modifier
                         .padding(top = paddingLarge)
@@ -178,12 +177,11 @@ fun LoginScreen(activity: LoginActivity) {
                     mutableStateOf(false)
                 }
 
-                OutlinedTextField(
+                OutlinedSecureTextField(
                     modifier = Modifier
                         .padding(top = paddingLarge)
                         .fillMaxWidth(),
-                    value = password,
-                    onValueChange = { password = it },
+                    state = passwordState,
                     label = {
                         Text(stringResource(id = R.string.password))
                     },
@@ -218,18 +216,17 @@ fun LoginScreen(activity: LoginActivity) {
                             )
                         }
                     },
-                    singleLine = true,
-                    visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    textObfuscationMode = if (isPasswordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(onDone = {
+                    onKeyboardAction = {
                         keyboardController?.hide()
                         if (isFormValid() && !isLoading) {
                             login()
                         }
-                    }),
+                    },
                     isError = !isPasswordValid(),
                     supportingText = {
                         if (!isPasswordValid()) {

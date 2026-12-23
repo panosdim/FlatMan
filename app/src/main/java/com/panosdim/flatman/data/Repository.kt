@@ -591,7 +591,7 @@ class Repository {
     }
 
     fun signOut() {
-        listeners.forEach { (dbRef, listener) ->
+        listeners.forEach { [dbRef, listener] ->
             dbRef.removeEventListener(listener)
         }
         listeners.clear()
