@@ -2,7 +2,6 @@ package com.panosdim.flatman.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
@@ -132,7 +131,6 @@ fun HomeScreen() {
             }
         }
     } else {
-        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .padding(paddingLarge)
@@ -141,29 +139,43 @@ fun HomeScreen() {
                 .systemBarsPadding()
                 .statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.Bottom
         ) {
-            // Show Flats
-            LazyColumn(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                // Extra bottom padding so the last card can scroll above the FAB
-                contentPadding = PaddingValues(
-                    start = paddingLarge,
-                    end = paddingLarge,
-                    top = paddingLarge,
-                    bottom = 88.dp
-                ),
-                state = listState
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = paddingLarge),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (flats.isNotEmpty()) {
-                    flats.forEach {
-                        item {
-                            HomeFlatCard(flat = it)
+                Text("Flats", style = MaterialTheme.typography.headlineLarge)
+                Button(onClick = { scope.launch { addFlatSheetState.show() } }) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Text(stringResource(R.string.add_flat))
+                }
+            }
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                val bottomCardPadding = 0.dp
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = paddingLarge,
+                        end = paddingLarge,
+                        top = paddingLarge,
+                        bottom = bottomCardPadding
+                    ),
+                    state = listState,
+                    reverseLayout = true
+                ) {
+                    if (flats.isNotEmpty()) {
+                        flats.asReversed().forEach {
+                            item {
+                                HomeFlatCard(flat = it)
+                            }
                         }
-                    }
-                } else {
+                    } else {
                     item {
                         Card(
                             modifier = Modifier
@@ -193,16 +205,7 @@ fun HomeScreen() {
                 }
             }
         }
-
-        ExtendedFloatingActionButton(
-            onClick = { scope.launch { addFlatSheetState.show() } },
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text(stringResource(R.string.add_flat)) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(paddingLarge)
-        )
-        }
+    }
     }
 
     AddFlatSheet(
