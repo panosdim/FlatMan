@@ -170,12 +170,7 @@ fun EditFlatSheet(
                     }
                 }
             } else {
-                if (address.hasError) {
-                    return false
-                } else {
-                    // Check if we change something in the object
-                    return flat.lessee != null || flat.address != address.value
-                }
+                return !address.hasError && (flat.lessee != null || flat.address != address.value)
             }
             return true
         }

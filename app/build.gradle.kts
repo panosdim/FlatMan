@@ -16,8 +16,8 @@ android {
         applicationId = "com.panosdim.flatman"
         minSdk = 29
         targetSdk = 37
-        versionCode = 9
-        versionName = "2.5"
+        versionCode = 10
+        versionName = "2.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

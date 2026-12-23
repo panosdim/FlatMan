@@ -36,4 +36,10 @@
     public *** get*();
     public void set*(***);
 }
--keepattributes Signature,*Annotation*
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
+
+# snapshot.getValue<T>() (KTX) creates anonymous GenericTypeIndicator subclasses whose generic
+# superclass signature is read reflectively. R8 full mode strips Signature from non-kept classes
+# and may merge/reshape the hierarchy, causing "Not a direct subclass of GenericTypeIndicator".
+-keep class com.google.firebase.database.GenericTypeIndicator { *; }
+-keep,allowobfuscation class * extends com.google.firebase.database.GenericTypeIndicator
