@@ -1,11 +1,12 @@
 package com.panosdim.flatman.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -17,19 +18,18 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -48,6 +48,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,14 +66,12 @@ import com.panosdim.flatman.utils.formatDate
 import com.panosdim.flatman.utils.moneyFormat
 import kotlinx.coroutines.launch
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpensesScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = viewModel()
-    val listState = rememberLazyListState()
 
     val editTransactionSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -89,14 +88,9 @@ fun ExpensesScreen() {
     val flatsFlow = remember(viewModel) { viewModel.getFlats() }
     val flatsResponse by flatsFlow.collectAsStateWithLifecycle(initialValue = Response.Loading)
     val flats = (flatsResponse as? Response.Success<List<Flat>>)?.data.orEmpty()
-    var selectedFlat by remember { mutableStateOf<Flat?>(null) }
+    val pagerState = rememberPagerState(pageCount = { flats.size })
+    val selectedFlat = flats.getOrNull(pagerState.currentPage)
     val selectedFlatId = selectedFlat?.id
-
-    LaunchedEffect(flats) {
-        if (selectedFlat?.id !in flats.map { it.id }) {
-            selectedFlat = flats.firstOrNull()
-        }
-    }
 
     val expensesFlow = remember(viewModel, selectedFlatId) {
         selectedFlatId?.let(viewModel::getExpenses)
@@ -121,10 +115,8 @@ fun ExpensesScreen() {
     }
     val hasActiveFilters = commentQuery.isNotBlank() || minimumAmount.isNotBlank() || maximumAmount.isNotBlank() ||
         startDate.isNotBlank() || endDate.isNotBlank()
-    var expandedFlat by remember { mutableStateOf(false) }
 
-    val isLoading = flatsResponse is Response.Loading ||
-        (selectedFlatId != null && expensesResponse is Response.Loading)
+    val isLoading = flatsResponse is Response.Loading
 
     LaunchedEffect(flatsResponse, expensesResponse) {
         val error = (flatsResponse as? Response.Error)?.errorMessage
@@ -162,9 +154,7 @@ fun ExpensesScreen() {
                                 .padding(start = paddingLarge)
                                 .fillMaxWidth()
                         ) {
-                            Text(
-                                text = stringResource(id = R.string.fetching_data)
-                            )
+                            Text(text = stringResource(id = R.string.fetching_data))
                             CircularProgressIndicator()
                         }
                     }
@@ -182,112 +172,67 @@ fun ExpensesScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Show Rents
-            LazyColumn(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
-                state = listState
-            ) {
-                if (expensesResponse is Response.Success && filteredExpenses.isNotEmpty()) {
-                    filteredExpenses.forEach { expense ->
-                        item {
-                            ListItem(
-                                onClick = {
-                                    selectedExpense = expense
-                                    scope.launch { editTransactionSheetState.show() }
-                                },
-                                supportingContent = {
-                                    if (expense.comment.isNotBlank()) {
-                                        Text(expense.comment)
-                                    }
-                                },
-                                trailingContent = {
-                                    Text(
-                                        text = moneyFormat(expense.amount),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                },
-                            ) {
-                                Text(
-                                    text = expense.date.formatDate(),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                            }
-                            HorizontalDivider()
-                        }
-                    }
-                } else if (expensesResponse is Response.Success) {
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .padding(paddingLarge)
-                                .fillMaxWidth()
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.medium,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(paddingLarge),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Info,
-                                    modifier = Modifier.fillMaxHeight(),
-                                    contentDescription = stringResource(id = R.string.no_expenses),
-                                )
-                                Text(
-                                    text = if (hasActiveFilters) "No expenses match the filters" else stringResource(id = R.string.no_expenses)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = paddingLarge, end = paddingLarge),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = paddingLarge),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Button(onClick = { expandedFlat = !expandedFlat }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Default.Apartment, null)
-                            Text(selectedFlat?.address.orEmpty())
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = expandedFlat,
-                        onDismissRequest = { expandedFlat = false },
-                    ) {
-                        flats.forEach { selectionOption ->
-                            DropdownMenuItem(
-                                text = { Text(selectionOption.address) },
-                                onClick = {
-                                    selectedFlat = selectionOption
-                                    expandedFlat = false
-                                },
-                            )
-                        }
-                    }
-                }
-
+                Text(
+                    text = selectedFlat?.address.orEmpty(),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
                 SmallFloatingActionButton(onClick = { showFilters = true }) {
                     Icon(
                         Icons.Default.FilterList,
                         contentDescription = "Filter expenses",
                         modifier = Modifier.size(ButtonDefaults.IconSize)
                     )
+                }
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { page ->
+                if (page == pagerState.currentPage) {
+                    ExpenseList(
+                        expensesResponse = expensesResponse,
+                        filteredExpenses = filteredExpenses,
+                        hasActiveFilters = hasActiveFilters,
+                        onExpenseClick = { expense ->
+                            selectedExpense = expense
+                            scope.launch { editTransactionSheetState.show() }
+                        }
+                    )
+                }
+            }
+
+            if (flats.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    flats.indices.forEach { index ->
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(if (index == pagerState.currentPage) 10.dp else 7.dp)
+                                .background(
+                                    if (index == pagerState.currentPage) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    CircleShape
+                                )
+                        )
+                    }
                 }
             }
         }
@@ -336,5 +281,68 @@ fun ExpensesScreen() {
             selectedExpense,
             editTransactionSheetState
         )
+    }
+}
+
+@Composable
+private fun ExpenseList(
+    expensesResponse: Response<List<Transaction>>,
+    filteredExpenses: List<Transaction>,
+    hasActiveFilters: Boolean,
+    onExpenseClick: (Transaction) -> Unit
+) {
+    val listState = rememberLazyListState()
+    if (expensesResponse is Response.Loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
+            state = listState
+        ) {
+            if (expensesResponse is Response.Success && filteredExpenses.isNotEmpty()) {
+                filteredExpenses.forEach { expense ->
+                    item {
+                        ListItem(
+                            onClick = { onExpenseClick(expense) },
+                            supportingContent = {
+                                if (expense.comment.isNotBlank()) Text(expense.comment)
+                            },
+                            trailingContent = {
+                                Text(
+                                    text = moneyFormat(expense.amount),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        ) {
+                            Text(expense.date.formatDate(), style = MaterialTheme.typography.headlineSmall)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            } else if (expensesResponse is Response.Success) {
+                item {
+                    Card(
+                        modifier = Modifier.padding(paddingLarge).fillMaxWidth().wrapContentHeight(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(paddingLarge),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null)
+                            Text(
+                                if (hasActiveFilters) "No expenses match the filters"
+                                else stringResource(id = R.string.no_expenses)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

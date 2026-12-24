@@ -1,11 +1,12 @@
 package com.panosdim.flatman.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -17,41 +18,40 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.panosdim.flatman.R
@@ -64,6 +64,7 @@ import com.panosdim.flatman.utils.TransactionType
 import com.panosdim.flatman.utils.formatDate
 import com.panosdim.flatman.utils.moneyFormat
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,7 +73,6 @@ fun RentsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val viewModel: MainViewModel = viewModel()
-    val listState = rememberLazyListState()
 
     val editTransactionSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -89,14 +89,9 @@ fun RentsScreen() {
     val flatsFlow = remember(viewModel) { viewModel.getFlats() }
     val flatsResponse by flatsFlow.collectAsStateWithLifecycle(initialValue = Response.Loading)
     val flats = (flatsResponse as? Response.Success<List<Flat>>)?.data.orEmpty()
-    var selectedFlat by remember { mutableStateOf<Flat?>(null) }
+    val pagerState = rememberPagerState(pageCount = { flats.size })
+    val selectedFlat = flats.getOrNull(pagerState.currentPage)
     val selectedFlatId = selectedFlat?.id
-
-    LaunchedEffect(flats) {
-        if (selectedFlat?.id !in flats.map { it.id }) {
-            selectedFlat = flats.firstOrNull()
-        }
-    }
 
     val rentsFlow = remember(viewModel, selectedFlatId) {
         selectedFlatId?.let(viewModel::getRents)
@@ -121,10 +116,8 @@ fun RentsScreen() {
     }
     val hasActiveFilters = commentQuery.isNotBlank() || minimumAmount.isNotBlank() || maximumAmount.isNotBlank() ||
         startDate.isNotBlank() || endDate.isNotBlank()
-    var expandedFlat by remember { mutableStateOf(false) }
 
-    val isLoading = flatsResponse is Response.Loading ||
-        (selectedFlatId != null && rentsResponse is Response.Loading)
+    val isLoading = flatsResponse is Response.Loading
 
     LaunchedEffect(flatsResponse, rentsResponse) {
         val error = (flatsResponse as? Response.Error)?.errorMessage
@@ -182,112 +175,67 @@ fun RentsScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Show Rents
-            LazyColumn(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
-                state = listState
-            ) {
-                if (rentsResponse is Response.Success && filteredRents.isNotEmpty()) {
-                    filteredRents.forEach { rent ->
-                        item {
-                            ListItem(
-                                onClick = {
-                                    selectedRent = rent
-                                    scope.launch { editTransactionSheetState.show() }
-                                },
-                                supportingContent = {
-                                    if (rent.comment.isNotBlank()) {
-                                        Text(rent.comment)
-                                    }
-                                },
-                                trailingContent = {
-                                    Text(
-                                        text = moneyFormat(rent.amount),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                },
-                            ) {
-                                Text(
-                                    text = rent.date.formatDate(),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                            }
-                            HorizontalDivider()
-                        }
-                    }
-                } else if (rentsResponse is Response.Success) {
-                    item {
-                        Card(
-                            modifier = Modifier
-                                .padding(paddingLarge)
-                                .fillMaxWidth()
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.medium,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(paddingLarge),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Info,
-                                    modifier = Modifier.fillMaxHeight(),
-                                    contentDescription = stringResource(id = R.string.no_rents),
-                                )
-                                Text(
-                                    text = if (hasActiveFilters) "No rents match the filters" else stringResource(id = R.string.no_rents)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = paddingLarge, end = paddingLarge),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = paddingLarge),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Button(onClick = { expandedFlat = !expandedFlat }) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Default.Apartment, null)
-                            Text(selectedFlat?.address.orEmpty())
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = expandedFlat,
-                        onDismissRequest = { expandedFlat = false },
-                    ) {
-                        flats.forEach { selectionOption ->
-                            DropdownMenuItem(
-                                text = { Text(selectionOption.address) },
-                                onClick = {
-                                    selectedFlat = selectionOption
-                                    expandedFlat = false
-                                },
-                            )
-                        }
-                    }
-                }
-
+                Text(
+                    text = selectedFlat?.address.orEmpty(),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
                 SmallFloatingActionButton(onClick = { showFilters = true }) {
                     Icon(
                         Icons.Default.FilterList,
                         contentDescription = "Filter rents",
                         modifier = Modifier.size(ButtonDefaults.IconSize)
                     )
+                }
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { page ->
+                if (page == pagerState.currentPage) {
+                    RentList(
+                        rentsResponse = rentsResponse,
+                        filteredRents = filteredRents,
+                        hasActiveFilters = hasActiveFilters,
+                        onRentClick = { rent ->
+                            selectedRent = rent
+                            scope.launch { editTransactionSheetState.show() }
+                        }
+                    )
+                }
+            }
+
+            if (flats.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    flats.indices.forEach { index ->
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(if (index == pagerState.currentPage) 10.dp else 7.dp)
+                                .background(
+                                    if (index == pagerState.currentPage) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    CircleShape
+                                )
+                        )
+                    }
                 }
             }
         }
@@ -336,5 +284,68 @@ fun RentsScreen() {
             selectedRent,
             editTransactionSheetState
         )
+    }
+}
+
+@Composable
+private fun RentList(
+    rentsResponse: Response<List<Transaction>>,
+    filteredRents: List<Transaction>,
+    hasActiveFilters: Boolean,
+    onRentClick: (Transaction) -> Unit
+) {
+    val listState = rememberLazyListState()
+    if (rentsResponse is Response.Loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = paddingLarge, vertical = paddingLarge),
+            state = listState
+        ) {
+            if (rentsResponse is Response.Success && filteredRents.isNotEmpty()) {
+                filteredRents.forEach { rent ->
+                    item {
+                        ListItem(
+                            onClick = { onRentClick(rent) },
+                            supportingContent = {
+                                if (rent.comment.isNotBlank()) Text(rent.comment)
+                            },
+                            trailingContent = {
+                                Text(
+                                    text = moneyFormat(rent.amount),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        ) {
+                            Text(rent.date.formatDate(), style = MaterialTheme.typography.headlineSmall)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            } else if (rentsResponse is Response.Success) {
+                item {
+                    Card(
+                        modifier = Modifier.padding(paddingLarge).fillMaxWidth().wrapContentHeight(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(paddingLarge),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null)
+                            Text(
+                                if (hasActiveFilters) "No rents match the filters"
+                                else stringResource(id = R.string.no_rents)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
